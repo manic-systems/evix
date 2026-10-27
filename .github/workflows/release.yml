@@ -51,3 +51,15 @@ jobs:
     with:
       stage: finalize
       version: ${{ needs.prepare.outputs.version }}
+
+  publish:
+    permissions:
+      contents: read
+      id-token: write
+    needs: [prepare, finalize]
+    if: ${{ needs.prepare.outputs.skip != 'true' && needs.finalize.result == 'success' }}
+    uses: manic-systems/workflows/.github/workflows/rust-release.yml@ec457510b197b2eeb8b2ea2d182f31e3ed7157bd # v2.3.3
+    with:
+      stage: publish
+      version: ${{ needs.prepare.outputs.version }}
+      publish-command: nix develop --command cargo publish --workspace --locked
