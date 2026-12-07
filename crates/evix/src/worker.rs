@@ -273,6 +273,53 @@ fn allow_imported_flake_paths(
   store: &Store,
   json: &str,
 ) -> Result<()> {
+  for root in locked_source_roots(store, json)? {
+    state.allow_store_path(&root)?;
+  }
+  Ok(())
+}
+
+/// Nix 2.36 no longer copies locked inputs to the store, but workers read the
+/// exported node paths from it.
+#[cfg(feature = "flake")]
+fn copy_locked_sources(
+  state: &EvalState,
+  store: &Store,
+  json: &str,
+) -> Result<()> {
+  for root in locked_source_roots(store, json)? {
+    if store.is_valid_path(&store.store_path(&root)?) {
+      continue;
+    }
+
+    let name = root
+      .rsplit('/')
+      .next()
+      .and_then(|base| base.split_once('-'))
+      .map(|(_, name)| name)
+      .context("locked flake node path has no store path name")?;
+    if root.contains(['"', '\\', '$']) {
+      bail!("locked flake node path {root:?} cannot be quoted in Nix");
+    }
+
+    let copied = state
+      .eval_from_string(
+        &format!(
+          r#"builtins.path {{ path = /. + "{root}"; name = "{name}"; }}"#
+        ),
+        "<evix>",
+      )
+      .and_then(|value| value.as_string())
+      .with_context(|| format!("copying locked source {root} to the store"))?;
+    if copied != root {
+      bail!("locked source {root} was copied to {copied}");
+    }
+  }
+  Ok(())
+}
+
+#[cfg(feature = "flake")]
+fn locked_source_roots(store: &Store, json: &str) -> Result<BTreeSet<String>> {
   let graph: serde_json::Value =
     serde_json::from_str(json).context("parsing locked flake graph")?;
   let Some(paths) = graph.get("nodePaths").and_then(|paths| paths.as_object())
@@ -297,10 +344,7 @@ fn allow_imported_flake_paths(
       .context("locked flake node path is missing its store path")?;
     roots.insert(format!("{store_dir}/{name}"));
   }
-  for root in roots {
-    state.allow_store_path(&root)?;
-  }
-  Ok(())
+  Ok(roots)
 }
 
 #[cfg(feature = "flake")]
@@ -344,11 +388,11 @@ pub(crate) fn export_locked_flake(config: &Config) -> Result<Option<String>> {
     &flake_ref,
   )?;
 
-  locked
+  let json = locked
     .export_json()
-    .map(Some)
-    .context("exporting locked flake graph")
-    .erase()
+    .context("exporting locked flake graph")?;
+  copy_locked_sources(&state, &store, &json)?;
+  Ok(Some(json))
 }
 
 #[cfg(feature = "flake")]
