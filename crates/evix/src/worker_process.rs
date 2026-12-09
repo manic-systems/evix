@@ -76,7 +76,9 @@ impl WorkerProcess {
     let label = label.into();
     let exe = match worker_exe {
       Some(path) => path.to_path_buf(),
-      None => env::current_exe().context("resolving current exe")?,
+      // `nix-store --optimise` can replace our binary, leaving `current_exe`
+      // pointing at a deleted file.
+      None => PathBuf::from("/proc/self/exe"),
     };
     debug!(worker = %label, "spawning local worker process");
     let nix_options_file = prepare_nix_options_env(&config.nix_options)?;
