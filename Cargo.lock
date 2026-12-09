@@ -142,7 +142,7 @@ dependencies = [
 
 [[package]]
 name = "evix"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "capnp",
  "capnp-futures",
@@ -164,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "evix-cli"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "caress",
  "evix",
@@ -182,7 +182,7 @@ dependencies = [
 
 [[package]]
 name = "evix-daemon"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "evix",
  "evix-protocol",
@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "evix-protocol"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "serde",
  "serde_json",
