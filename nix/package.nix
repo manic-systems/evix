@@ -13,9 +13,9 @@
   inherit (rustc) llvmPackages;
   workspace = lib.importTOML ../Cargo.toml;
 in
-  rustPlatform.buildRustPackage (finalAttrs: {
+  rustPlatform.buildRustPackage {
     pname = "evix";
-    version = workspace.workspace.package.version;
+    inherit (workspace.workspace.package) version;
 
     src = let
       fs = lib.fileset;
@@ -73,4 +73,4 @@ in
       license = lib.licenses.eupl12;
       maintainers = with lib.maintainers; [NotAShelf];
     };
-  })
+  }

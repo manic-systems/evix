@@ -3,7 +3,7 @@
   pkgs,
   ...
 }: let
-  system = pkgs.stdenv.hostPlatform.system;
+  inherit (pkgs.stdenv.hostPlatform) system;
   foreignSystem =
     if system == "aarch64-linux"
     then "x86_64-linux"
